@@ -1,0 +1,3161 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BookRead AI</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,300;1,8..60,400&family=Outfit:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════
+   BOOKREAD AI — Design System
+   Aesthetic: Apple Books × Notion — warm, refined, scholarly
+   ═══════════════════════════════════════════════════════ */
+
+/* ─── Theme Variables ─── */
+[data-theme="dark"] {
+  --bg-base: #111113;
+  --bg-surface: #19191d;
+  --bg-elevated: #222228;
+  --bg-hover: #2c2c34;
+  --bg-active: #34343e;
+  --bg-input: #1e1e24;
+  --text-primary: #ededec;
+  --text-secondary: #a8a7a2;
+  --text-tertiary: #6e6d68;
+  --text-inverse: #111113;
+  --accent: #e8a849;
+  --accent-hover: #f0b85e;
+  --accent-soft: rgba(232, 168, 73, 0.1);
+  --accent-medium: rgba(232, 168, 73, 0.2);
+  --border: rgba(255,255,255,0.06);
+  --border-strong: rgba(255,255,255,0.12);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.4);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,0.5);
+  --shadow-glow: 0 0 20px rgba(232,168,73,0.08);
+  --reader-bg: #1a1a1f;
+  --highlight-bg: rgba(232, 168, 73, 0.18);
+  --highlight-border: rgba(232, 168, 73, 0.4);
+  --success: #5cb87a;
+  --error: #e06060;
+  --info: #6ea8d7;
+}
+
+[data-theme="light"] {
+  --bg-base: #f8f7f4;
+  --bg-surface: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-hover: #f0eeeb;
+  --bg-active: #e8e6e2;
+  --bg-input: #f3f2ef;
+  --text-primary: #1a1a1e;
+  --text-secondary: #5c5b57;
+  --text-tertiary: #9a9891;
+  --text-inverse: #ffffff;
+  --accent: #c48a2a;
+  --accent-hover: #b37b1f;
+  --accent-soft: rgba(196, 138, 42, 0.08);
+  --accent-medium: rgba(196, 138, 42, 0.15);
+  --border: rgba(0,0,0,0.07);
+  --border-strong: rgba(0,0,0,0.13);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,0.12);
+  --shadow-glow: 0 0 20px rgba(196,138,42,0.06);
+  --reader-bg: #ffffff;
+  --highlight-bg: rgba(232, 186, 73, 0.22);
+  --highlight-border: rgba(196, 138, 42, 0.5);
+  --success: #3a8a54;
+  --error: #c44040;
+  --info: #3a7ab8;
+}
+
+/* ─── Reset ─── */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+}
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  height: 100vh;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  width: 100%;
+  max-width: 100vw;
+  overscroll-behavior: none;
+}
+
+::selection {
+  background: var(--highlight-bg);
+  color: var(--text-primary);
+}
+
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--bg-active); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
+
+/* ─── App Shell ─── */
+.app {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+  width: 100%;
+  max-width: 100vw;
+}
+
+/* ─── Sidebar Navigation ─── */
+.sidebar {
+  width: 64px;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 0;
+  flex-shrink: 0;
+  z-index: 100;
+}
+
+.sidebar-logo {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, var(--accent), #f0c060);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-glow);
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.nav-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: none;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+  position: relative;
+}
+
+.nav-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+}
+
+.nav-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.nav-btn.active::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  width: 3px;
+  height: 20px;
+  background: var(--accent);
+  border-radius: 0 2px 2px 0;
+}
+
+.nav-btn svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.8;
+}
+
+.sidebar-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+}
+
+/* ─── Main Content Area ─── */
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ─── Tab Pages ─── */
+.tab-page {
+  display: none;
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.tab-page.active {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ════════════════════════════════════════════
+   LIBRARY TAB
+   ════════════════════════════════════════════ */
+.library-page {
+  padding: 40px 48px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+.library-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 32px;
+}
+
+.library-header h1 {
+  font-family: 'Source Serif 4', serif;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+
+.library-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.btn {
+  padding: 9px 18px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--text-inverse);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+  color: var(--text-inverse);
+  border-color: transparent;
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.btn-ghost {
+  border: none;
+  background: transparent;
+}
+
+/* Library Grid */
+.library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 24px;
+}
+
+.book-card {
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.book-card:hover {
+  transform: translateY(-4px);
+}
+
+.book-cover {
+  width: 100%;
+  aspect-ratio: 2/3;
+  background: linear-gradient(145deg, var(--bg-elevated), var(--bg-hover));
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: var(--shadow-sm);
+}
+
+.book-cover-icon {
+  font-size: 36px;
+  opacity: 0.5;
+}
+
+.book-cover-format {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-tertiary);
+  padding: 3px 10px;
+  background: var(--bg-base);
+  border-radius: 4px;
+}
+
+.book-delete-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: none;
+  background: rgba(0,0,0,0.5);
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: all 0.15s ease;
+}
+
+.book-card:hover .book-delete-btn {
+  opacity: 1;
+}
+
+.book-delete-btn:hover {
+  background: var(--error);
+  color: white;
+}
+
+.book-card-title {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+
+.book-card-meta {
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.book-card-progress {
+  height: 2px;
+  background: var(--bg-active);
+  border-radius: 1px;
+  margin-top: 6px;
+  overflow: hidden;
+}
+
+.book-card-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 1px;
+  transition: width 0.3s ease;
+}
+
+/* Empty library */
+.library-empty {
+  text-align: center;
+  padding: 80px 20px;
+}
+
+.library-empty-icon {
+  width: 100px;
+  height: 100px;
+  background: var(--accent-soft);
+  border: 2px dashed var(--accent-medium);
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 24px;
+  font-size: 40px;
+  transition: all 0.3s ease;
+}
+
+.library-empty:hover .library-empty-icon {
+  border-color: var(--accent);
+  transform: scale(1.05);
+}
+
+.library-empty h2 {
+  font-family: 'Source Serif 4', serif;
+  font-size: 24px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.library-empty p {
+  color: var(--text-tertiary);
+  font-size: 14px;
+  margin-bottom: 24px;
+  max-width: 320px;
+  margin-left: auto;
+  margin-right: auto;
+  line-height: 1.5;
+}
+
+.format-pills {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 28px;
+}
+
+.format-pill {
+  padding: 4px 14px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+/* ════════════════════════════════════════════
+   READER TAB
+   ════════════════════════════════════════════ */
+.reader-tab {
+  flex-direction: column !important;
+  min-height: 0;
+}
+
+.reader-tab .reader-body {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  min-height: 0;
+  overflow: hidden;
+  width: 100%;
+}
+
+/* Reader Top Bar */
+.reader-topbar {
+  height: 48px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  flex-shrink: 0;
+}
+
+.reader-topbar-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 300px;
+}
+
+.reader-topbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.icon-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+}
+
+.icon-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* View mode toggle */
+.view-mode-toggle {
+  display: flex;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.view-mode-btn {
+  padding: 5px 12px;
+  border: none;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-family: 'Outfit', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.view-mode-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Reader Main Area */
+.reader-body {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* Chapters Panel */
+.chapters-panel {
+  width: 260px;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  transition: width 0.25s ease, opacity 0.25s ease;
+  overflow: hidden;
+}
+
+.chapters-panel.hidden {
+  width: 0;
+  border: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chapters-panel-header {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.chapters-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.chapter-item {
+  padding: 9px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-secondary);
+  transition: all 0.12s ease;
+  line-height: 1.4;
+}
+
+.chapter-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+.chapter-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+
+/* ─── Reader Content ─── */
+.reader-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  min-height: 0;
+}
+
+.reader-scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 48px;
+  background: var(--reader-bg);
+  min-height: 0;
+  -webkit-overflow-scrolling: touch;
+  display: block;
+}
+
+.reader-text-content {
+  max-width: 680px;
+  margin: 0 auto;
+  font-family: 'Source Serif 4', serif;
+  font-size: 18px;
+  line-height: 1.85;
+  color: var(--text-primary);
+  font-optical-sizing: auto;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.reader-text-content p { margin-bottom: 1.3em; }
+.reader-text-content h1, .reader-text-content h2, .reader-text-content h3 {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 600;
+  margin: 1.6em 0 0.5em;
+}
+.reader-text-content h1 { font-size: 26px; }
+.reader-text-content h2 { font-size: 21px; }
+.reader-text-content h3 { font-size: 17px; }
+.reader-text-content img { max-width: 100%; border-radius: 6px; margin: 1em 0; }
+
+/* Original PDF View */
+.reader-original {
+  flex: 1;
+  overflow: auto;
+  background: var(--bg-base);
+  padding: 24px;
+  min-height: 0;
+  -webkit-overflow-scrolling: touch;
+  text-align: center;
+}
+
+.pdf-page-wrap {
+  position: relative;
+  display: inline-block;
+  box-shadow: var(--shadow-lg);
+  border-radius: 4px;
+  margin: 0 auto 16px;
+  flex-shrink: 0;
+}
+
+.pdf-page-wrap canvas {
+  display: block;
+}
+
+.pdf-text-overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: all;
+  z-index: 2;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.pdf-text-overlay span {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  padding: 2px 0;
+  line-height: 1.2;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.pdf-text-overlay span::selection {
+  background: rgba(232, 168, 73, 0.5);
+}
+
+.pdf-text-overlay ::selection {
+  background: rgba(232, 168, 73, 0.5);
+}
+
+/* Page Navigation */
+.reader-footer {
+  height: 44px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.page-info-text {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  min-width: 100px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* No book loaded */
+.reader-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--reader-bg);
+  min-height: 0;
+}
+
+.reader-empty-inner {
+  text-align: center;
+  max-width: 360px;
+}
+
+.reader-empty-inner h2 {
+  font-family: 'Source Serif 4', serif;
+  font-size: 22px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.reader-empty-inner p {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  line-height: 1.5;
+  margin-bottom: 20px;
+}
+
+/* ════════════════════════════════════════════
+   AI PANEL (Right Side)
+   ════════════════════════════════════════════ */
+.ai-panel {
+  width: 400px;
+  background: var(--bg-surface);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  transition: width 0.25s ease, opacity 0.25s ease;
+  overflow: hidden;
+}
+
+.ai-panel.hidden {
+  width: 0;
+  border: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ai-panel-head {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.ai-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ai-status-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--accent);
+  border-radius: 50%;
+  animation: aiPulse 2.5s infinite;
+}
+
+@keyframes aiPulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(232,168,73,0.3); }
+  50% { opacity: 0.6; box-shadow: 0 0 0 4px rgba(232,168,73,0); }
+}
+
+/* AI Mode Tabs */
+.ai-mode-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+
+.ai-mode-tab {
+  padding: 10px 16px;
+  border: none;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-family: 'Outfit', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  white-space: nowrap;
+  position: relative;
+}
+
+.ai-mode-tab:hover { color: var(--text-secondary); }
+
+.ai-mode-tab.active {
+  color: var(--accent);
+}
+
+.ai-mode-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 12px;
+  right: 12px;
+  height: 2px;
+  background: var(--accent);
+  border-radius: 1px 1px 0 0;
+}
+
+/* AI Messages */
+.ai-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ai-msg {
+  animation: msgIn 0.25s ease;
+}
+
+@keyframes msgIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.ai-msg-quote {
+  padding: 10px 14px;
+  background: var(--accent-soft);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  font-family: 'Source Serif 4', serif;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin-bottom: 6px;
+}
+
+.ai-msg-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--accent);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ai-msg-body {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-primary);
+}
+
+.ai-msg-body p { margin-bottom: 0.7em; }
+.ai-msg-body strong { color: var(--accent); font-weight: 600; }
+.ai-msg-body ul, .ai-msg-body ol { padding-left: 18px; margin-bottom: 0.7em; }
+.ai-msg-body li { margin-bottom: 0.3em; }
+.ai-msg-body code {
+  background: var(--bg-input);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+}
+
+.ai-msg-question {
+  padding: 10px 14px;
+  background: rgba(110, 168, 215, 0.08);
+  border-left: 3px solid var(--info);
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+/* AI Empty state */
+.ai-empty-state {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 32px;
+}
+
+.ai-empty-state p {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  line-height: 1.5;
+}
+
+.ai-empty-state svg {
+  display: block;
+  margin: 0 auto 10px;
+  color: var(--text-tertiary);
+  opacity: 0.3;
+}
+
+/* Loading */
+.ai-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+}
+
+.loading-dots { display: flex; gap: 4px; }
+
+.loading-dots span {
+  width: 5px; height: 5px;
+  background: var(--accent);
+  border-radius: 50%;
+  animation: dotBounce 1.2s infinite;
+}
+.loading-dots span:nth-child(2) { animation-delay: 0.15s; }
+.loading-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes dotBounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.3; }
+  30% { transform: translateY(-5px); opacity: 1; }
+}
+
+.loading-label {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+/* AI Input */
+.ai-input-bar {
+  padding: 12px 14px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.ai-input-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.ai-input-field {
+  flex: 1;
+  padding: 10px 14px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text-primary);
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+  resize: none;
+  outline: none;
+  min-height: 40px;
+  max-height: 120px;
+  transition: border 0.15s ease;
+}
+
+.ai-input-field:focus {
+  border-color: var(--accent-medium);
+}
+
+.ai-input-field::placeholder {
+  color: var(--text-tertiary);
+}
+
+.ai-send {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: none;
+  background: var(--accent);
+  color: var(--text-inverse);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.ai-send:hover { filter: brightness(1.1); }
+.ai-send:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* ─── Floating Action Menu ─── */
+.float-menu {
+  position: fixed;
+  display: none;
+  z-index: 500;
+  animation: floatIn 0.18s ease;
+}
+
+@keyframes floatIn {
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.float-menu-inner {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+}
+
+.float-action {
+  padding: 7px 13px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: 'Outfit', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: all 0.12s ease;
+  white-space: nowrap;
+}
+
+.float-action:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* ════════════════════════════════════════════
+   STUDY TAB
+   ════════════════════════════════════════════ */
+.study-page {
+  padding: 40px 48px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+.study-header {
+  margin-bottom: 32px;
+}
+
+.study-header h1 {
+  font-family: 'Source Serif 4', serif;
+  font-size: 30px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.study-header p {
+  color: var(--text-tertiary);
+  font-size: 14px;
+}
+
+.study-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.study-tool-card {
+  padding: 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.study-tool-card:hover {
+  border-color: var(--accent-medium);
+  box-shadow: var(--shadow-glow);
+  transform: translateY(-2px);
+}
+
+.study-tool-icon {
+  font-size: 28px;
+  margin-bottom: 12px;
+}
+
+.study-tool-card h3 {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.study-tool-card p {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  line-height: 1.4;
+}
+
+/* Flashcard */
+.flashcard-area {
+  display: none;
+}
+
+.flashcard-area.visible {
+  display: block;
+}
+
+.flashcard {
+  max-width: 560px;
+  min-height: 260px;
+  margin: 0 auto 24px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  perspective: 1000px;
+  position: relative;
+}
+
+.flashcard:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.flashcard-text {
+  font-family: 'Source Serif 4', serif;
+  font-size: 20px;
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+
+.flashcard-hint {
+  position: absolute;
+  bottom: 14px;
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.flashcard-nav {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  align-items: center;
+}
+
+.flashcard-counter {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  min-width: 60px;
+  text-align: center;
+}
+
+/* ════════════════════════════════════════════
+   NOTES TAB
+   ════════════════════════════════════════════ */
+.notes-page {
+  padding: 40px 48px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+.notes-header {
+  margin-bottom: 24px;
+}
+
+.notes-header h1 {
+  font-family: 'Source Serif 4', serif;
+  font-size: 30px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.notes-search {
+  width: 100%;
+  max-width: 400px;
+  padding: 10px 14px 10px 36px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text-primary);
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+  outline: none;
+  margin-top: 12px;
+  transition: border 0.15s;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236e6d68' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 12px center;
+}
+
+.notes-search:focus { border-color: var(--accent-medium); }
+
+.notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.note-card {
+  padding: 16px 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: all 0.15s;
+}
+
+.note-card:hover {
+  border-color: var(--border-strong);
+}
+
+.note-card-highlight {
+  font-family: 'Source Serif 4', serif;
+  font-style: italic;
+  font-size: 14px;
+  color: var(--text-secondary);
+  border-left: 3px solid var(--accent);
+  padding-left: 12px;
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+
+.note-card-explanation {
+  font-size: 13px;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+.note-card-meta {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+/* ════════════════════════════════════════════
+   MODALS
+   ════════════════════════════════════════════ */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-overlay.visible { display: flex; }
+
+.modal {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px;
+  max-width: 460px;
+  width: 92%;
+  box-shadow: var(--shadow-lg);
+}
+
+.modal h3 {
+  font-family: 'Source Serif 4', serif;
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.modal p {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-bottom: 18px;
+}
+
+.modal-input {
+  width: 100%;
+  padding: 11px 14px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text-primary);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  outline: none;
+  margin-bottom: 14px;
+}
+
+.modal-input:focus { border-color: var(--accent-medium); }
+
+.modal-footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.provider-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.provider-option {
+  flex: 1;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-input);
+  cursor: pointer;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: all 0.15s;
+}
+
+.provider-option.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* ─── Toast ─── */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  padding: 10px 20px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--text-primary);
+  box-shadow: var(--shadow-lg);
+  z-index: 2000;
+  transition: transform 0.3s ease;
+  pointer-events: none;
+}
+
+.toast.visible {
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ─── Drag over ─── */
+.drag-active::after {
+  content: 'Drop your book here';
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--accent);
+  z-index: 900;
+  border: 3px dashed var(--accent);
+  margin: 8px;
+  border-radius: 16px;
+  pointer-events: none;
+}
+
+.hidden-input { display: none; }
+
+/* ─── Mobile Back Button ─── */
+.mobile-back-btn {
+  display: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+  margin-right: 6px;
+}
+
+.mobile-back-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.mobile-back-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* AI Panel close button — hidden on desktop */
+.ai-panel-close-btn {
+  display: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.ai-panel-close-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+/* AI Panel mobile backdrop */
+.ai-panel-backdrop {
+  display: none;
+}
+
+
+/* ─── Responsive ─── */
+@media (max-width: 900px) {
+  .ai-panel { width: 340px; }
+  .chapters-panel { width: 220px; }
+  .reader-scroll { padding: 24px; }
+  .library-page, .study-page, .notes-page { padding: 24px; }
+}
+
+@media (max-width: 700px) {
+  .app {
+    overflow: hidden;
+    width: 100vw;
+  }
+
+  .sidebar {
+    width: 48px;
+    padding: 10px 0;
+  }
+
+  .sidebar-logo {
+    width: 30px;
+    height: 30px;
+    font-size: 14px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+  }
+
+  .nav-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+  }
+
+  .nav-btn svg { width: 17px; height: 17px; }
+
+  .nav-btn.active::before { left: -6px; width: 2.5px; height: 16px; }
+
+  /* AI Panel — slides in as overlay */
+  .ai-panel {
+    position: fixed;
+    right: 0; top: 0; bottom: 0;
+    width: 85vw;
+    max-width: 380px;
+    z-index: 200;
+    box-shadow: -8px 0 40px rgba(0,0,0,0.5);
+    transform: translateX(0);
+    transition: transform 0.25s ease;
+  }
+
+  .ai-panel.hidden {
+    transform: translateX(100%);
+    width: 85vw;
+    max-width: 380px;
+    opacity: 1;
+    pointer-events: none;
+  }
+
+  /* Chapters — slides in as overlay */
+  .chapters-panel {
+    position: fixed;
+    left: 48px; top: 0; bottom: 0;
+    width: 240px;
+    z-index: 200;
+    box-shadow: 8px 0 40px rgba(0,0,0,0.5);
+    transform: translateX(0);
+    transition: transform 0.25s ease;
+  }
+
+  .chapters-panel.hidden {
+    transform: translateX(-300px);
+    width: 240px;
+    opacity: 1;
+    pointer-events: none;
+  }
+
+  /* Reader topbar */
+  .reader-topbar {
+    padding: 0 10px;
+    height: 44px;
+  }
+
+  .reader-topbar-title {
+    max-width: 140px;
+    font-size: 12px;
+  }
+
+  .reader-topbar-controls { gap: 2px; }
+
+  .icon-btn { width: 30px; height: 30px; }
+  .icon-btn svg { width: 16px; height: 16px; }
+
+  .view-mode-toggle { display: none; } /* Use icon buttons on mobile instead */
+
+  /* Reader content */
+  .reader-scroll { padding: 16px; }
+
+  .reader-text-content {
+    font-size: 16px;
+    line-height: 1.75;
+  }
+
+  .reader-original { padding: 12px; }
+
+  /* Page nav */
+  .reader-footer { height: 40px; gap: 10px; }
+  .reader-footer .btn { padding: 5px 10px; font-size: 11px; }
+  .page-info-text { font-size: 11px; min-width: 80px; }
+
+  /* Library */
+  .library-page, .study-page, .notes-page { padding: 20px 16px; }
+
+  .library-header h1, .study-header h1, .notes-header h1 { font-size: 24px; }
+
+  .library-grid {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 16px;
+  }
+
+  /* Float menu */
+  .float-menu-inner {
+    flex-wrap: wrap;
+    max-width: 300px;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px;
+  }
+
+  .float-action {
+    padding: 10px 14px;
+    font-size: 13px;
+    border-radius: 10px;
+    min-height: 38px;
+  }
+
+  /* AI mode tabs — ensure horizontal scroll with touch */
+  .ai-mode-tabs {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .ai-mode-tabs::-webkit-scrollbar { display: none; }
+
+  /* Study */
+  .study-tools {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+  }
+
+  .flashcard {
+    min-height: 200px;
+    padding: 24px;
+  }
+
+  .flashcard-text { font-size: 17px; }
+
+  /* Notes search */
+  .notes-search { max-width: 100%; }
+
+  /* Modal */
+  .modal { padding: 20px; width: 95%; }
+
+  /* Mobile back button */
+  .mobile-back-btn { display: flex; }
+
+  /* AI panel close button — visible on mobile */
+  .ai-panel-close-btn { display: flex; }
+
+  /* AI panel backdrop on mobile */
+  .ai-panel-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 199;
+  }
+
+  .ai-panel-backdrop.visible { display: block; }
+
+  /* Hide sidebar on mobile when in reader/study/notes */
+  .app.hide-sidebar-mobile .sidebar { display: none; }
+  .app.hide-sidebar-mobile .chapters-panel { left: 0; }
+}
+
+/* Extra small phones */
+@media (max-width: 400px) {
+  .sidebar { width: 42px; }
+
+  .chapters-panel { left: 42px; }
+  .app.hide-sidebar-mobile .chapters-panel { left: 0; }
+
+  .library-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .float-menu-inner { max-width: 240px; }
+  .float-action { padding: 5px 8px; font-size: 10px; }
+}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- ═══ Sidebar ═══ -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">📖</div>
+    <div class="sidebar-nav">
+      <button class="nav-btn active" data-tab="library" onclick="switchTab('library')" title="Library">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+      </button>
+      <button class="nav-btn" data-tab="reader" onclick="switchTab('reader')" title="Reader">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+      </button>
+      <button class="nav-btn" data-tab="study" onclick="switchTab('study')" title="Study">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5"/></svg>
+      </button>
+      <button class="nav-btn" data-tab="notes" onclick="switchTab('notes')" title="Notes & Highlights">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      </button>
+    </div>
+    <div class="sidebar-bottom">
+      <button class="nav-btn" onclick="toggleTheme()" title="Toggle theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" id="themeIcon"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+      </button>
+      <button class="nav-btn" onclick="showSettings()" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ═══ Main Content ═══ -->
+  <div class="main-content">
+
+    <!-- ─── Library Tab ─── -->
+    <div class="tab-page active" id="tab-library">
+      <div class="library-page">
+        <div class="library-header">
+          <h1>Library</h1>
+          <div class="library-actions">
+            <button class="btn-primary btn" onclick="document.getElementById('fileInput').click()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Upload Book
+            </button>
+          </div>
+        </div>
+        <div id="libraryContent">
+          <div class="library-empty" id="libraryEmpty">
+            <div class="library-empty-icon">📚</div>
+            <h2>Your library is empty</h2>
+            <p>Upload a book to start reading with AI by your side. Drag & drop or click below.</p>
+            <div class="format-pills">
+              <span class="format-pill">PDF</span>
+              <span class="format-pill">EPUB</span>
+              <span class="format-pill">TXT</span>
+            </div>
+            <button class="btn-primary btn" onclick="document.getElementById('fileInput').click()">Choose a Book</button>
+          </div>
+          <div class="library-grid" id="libraryGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── Reader Tab ─── -->
+    <div class="tab-page reader-tab" id="tab-reader">
+      <!-- Top bar -->
+      <div class="reader-topbar">
+        <div style="display:flex;align-items:center;min-width:0">
+          <button class="mobile-back-btn" onclick="goBackToLibrary()" title="Back to Library">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <span class="reader-topbar-title" id="readerTitle">No book loaded</span>
+        </div>
+        <div class="reader-topbar-controls">
+          <div class="view-mode-toggle" id="viewModeToggle" style="display:none">
+            <button class="view-mode-btn active" data-mode="original" onclick="setViewMode('original')">Original</button>
+            <button class="view-mode-btn" data-mode="text" onclick="setViewMode('text')">Text</button>
+          </div>
+          <button class="icon-btn" onclick="changeZoom(-0.15)" title="Zoom out" id="zoomOutBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+          </button>
+          <span class="page-info-text" id="zoomLabel" style="min-width:40px">100%</span>
+          <button class="icon-btn" onclick="changeZoom(0.15)" title="Zoom in" id="zoomInBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+          </button>
+          <button class="icon-btn" onclick="resetZoom()" title="Reset zoom" id="zoomResetBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><text x="7.5" y="14" font-size="9" fill="currentColor" stroke="none" font-family="sans-serif">1:1</text></svg>
+          </button>
+          <div style="width:1px;height:20px;background:var(--border);margin:0 4px"></div>
+          <button class="icon-btn" onclick="toggleChapters()" title="Chapters" id="tocBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/></svg>
+          </button>
+          <button class="icon-btn active" onclick="toggleAiPanel()" title="AI Panel" id="aiPanelBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 0110 10 10 10 0 01-10 10A10 10 0 012 12 10 10 0 0112 2z"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Reader body -->
+      <div class="reader-body">
+        <!-- Chapters panel -->
+        <div class="chapters-panel hidden" id="chaptersPanel">
+          <div class="chapters-panel-header">Contents</div>
+          <div class="chapters-list" id="chaptersList"></div>
+        </div>
+
+        <!-- Reader area -->
+        <div class="reader-area">
+          <!-- Empty state -->
+          <div class="reader-empty" id="readerEmpty">
+            <div class="reader-empty-inner">
+              <h2>Open a book to read</h2>
+              <p>Go to Library and upload a book, or drag a file anywhere.</p>
+              <button class="btn" onclick="switchTab('library')">Go to Library</button>
+            </div>
+          </div>
+          <!-- Text mode -->
+          <div class="reader-scroll" id="readerScroll" style="display:none">
+            <div class="reader-text-content" id="readerTextContent"></div>
+          </div>
+          <!-- Original mode -->
+          <div class="reader-original" id="readerOriginal" style="display:none"></div>
+          <!-- Footer -->
+          <div class="reader-footer" id="readerFooter" style="display:none">
+            <button class="btn btn-sm" onclick="prevPage()">← Prev</button>
+            <span class="page-info-text" id="pageInfo">Page 1 of 1</span>
+            <button class="btn btn-sm" onclick="nextPage()">Next →</button>
+          </div>
+        </div>
+
+        <!-- AI Panel Mobile Backdrop -->
+        <div class="ai-panel-backdrop" id="aiPanelBackdrop" onclick="toggleAiPanel()"></div>
+
+        <!-- AI Panel -->
+        <div class="ai-panel" id="aiPanel">
+          <div class="ai-panel-head">
+            <div class="ai-panel-title"><div class="ai-status-dot"></div> AI Tutor <span id="customBadge" style="display:none;font-size:10px;padding:2px 8px;background:var(--accent-soft);color:var(--accent);border-radius:4px;font-weight:600">Custom</span></div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <button class="btn btn-sm btn-ghost" onclick="clearAi()">Clear</button>
+              <button class="ai-panel-close-btn" onclick="toggleAiPanel()" title="Close panel">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="18" height="18"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="ai-mode-tabs" id="aiModeTabs">
+            <button class="ai-mode-tab active" data-mode="explain" onclick="setAiMode('explain')">Explain</button>
+            <button class="ai-mode-tab" data-mode="simplify" onclick="setAiMode('simplify')">Simplify</button>
+            <button class="ai-mode-tab" data-mode="example" onclick="setAiMode('example')">Example</button>
+            <button class="ai-mode-tab" data-mode="summary" onclick="setAiMode('summary')">Summary</button>
+            <button class="ai-mode-tab" data-mode="deep" onclick="setAiMode('deep')">🔍 Deep</button>
+            <button class="ai-mode-tab" data-mode="ask" onclick="setAiMode('ask')">Ask AI</button>
+          </div>
+          <div class="ai-messages" id="aiMessages">
+            <div class="ai-empty-state" id="aiEmptyState">
+              <div>
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                <p>Highlight text in the reader<br>to get instant AI explanations</p>
+              </div>
+            </div>
+          </div>
+          <div class="ai-input-bar">
+            <div class="ai-input-row">
+              <textarea class="ai-input-field" id="aiInput" placeholder="Ask about this chapter..." rows="1" onkeydown="handleAiKey(event)"></textarea>
+              <button class="ai-send" onclick="sendQuestion()" id="aiSendBtn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── Study Tab ─── -->
+    <div class="tab-page" id="tab-study">
+      <div class="study-page">
+        <div class="study-header">
+          <div style="display:flex;align-items:center;gap:4px">
+            <button class="mobile-back-btn" onclick="goBackToLibrary()" title="Back to Library">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <h1>Study Mode</h1>
+          </div>
+          <p>AI-generated study materials from your reading</p>
+        </div>
+        <div class="study-tools" id="studyTools">
+          <div class="study-tool-card" onclick="generateStudy('flashcards')">
+            <div class="study-tool-icon">🗂️</div>
+            <h3>Flashcards</h3>
+            <p>Auto-generated from your highlights and chapters</p>
+          </div>
+          <div class="study-tool-card" onclick="generateStudy('quiz')">
+            <div class="study-tool-icon">✅</div>
+            <h3>Quiz</h3>
+            <p>Test your understanding with AI-crafted questions</p>
+          </div>
+          <div class="study-tool-card" onclick="generateStudy('concepts')">
+            <div class="study-tool-icon">💡</div>
+            <h3>Key Concepts</h3>
+            <p>Essential ideas extracted from the book</p>
+          </div>
+          <div class="study-tool-card" onclick="generateStudy('notes')">
+            <div class="study-tool-icon">📝</div>
+            <h3>Revision Notes</h3>
+            <p>Condensed chapter summaries for quick review</p>
+          </div>
+        </div>
+        <div class="flashcard-area" id="flashcardArea">
+          <div class="flashcard" id="flashcard" onclick="flipFlashcard()">
+            <div class="flashcard-text" id="flashcardText">Click a study tool above to begin</div>
+            <div class="flashcard-hint">Click to flip</div>
+          </div>
+          <div class="flashcard-nav">
+            <button class="btn btn-sm" onclick="prevFlashcard()">← Previous</button>
+            <span class="flashcard-counter" id="flashcardCounter">1 / 1</span>
+            <button class="btn btn-sm" onclick="nextFlashcard()">Next →</button>
+          </div>
+        </div>
+        <div id="studyContent"></div>
+      </div>
+    </div>
+
+    <!-- ─── Notes Tab ─── -->
+    <div class="tab-page" id="tab-notes">
+      <div class="notes-page">
+        <div class="notes-header">
+          <div style="display:flex;align-items:center;gap:4px">
+            <button class="mobile-back-btn" onclick="goBackToLibrary()" title="Back to Library">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <h1>Notes & Highlights</h1>
+          </div>
+          <input type="text" class="notes-search" placeholder="Search highlights..." oninput="filterNotes(this.value)">
+        </div>
+        <div class="notes-list" id="notesList">
+          <div class="ai-empty-state" style="padding:60px 0">
+            <div>
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              <p>Your highlights and AI explanations<br>will appear here as you read</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Floating Action Menu -->
+<div class="float-menu" id="floatMenu">
+  <div class="float-menu-inner">
+    <button class="float-action" onclick="floatAction('explain')">💡 Explain</button>
+    <button class="float-action" onclick="floatAction('simplify')">✏️ Simplify</button>
+    <button class="float-action" onclick="floatAction('example')">🌍 Example</button>
+    <button class="float-action" onclick="floatAction('summary')">📋 Summary</button>
+    <button class="float-action" onclick="floatAction('deep')">🔍 Deep Explain</button>
+    <button class="float-action" onclick="floatAction('ask')">💬 Ask</button>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <h3>Settings</h3>
+    <p>Configure your AI provider, API key, and custom instructions.</p>
+    <div class="provider-row">
+      <div class="provider-option active" id="provAnthro" onclick="selectProvider('anthropic')">🟠 Claude</div>
+      <div class="provider-option" id="provOpenAI" onclick="selectProvider('openai')">🟢 GPT-5.2</div>
+    </div>
+    <input type="password" class="modal-input" id="settingsKeyInput" placeholder="sk-ant-api03-...">
+    <p style="font-size:11px;color:var(--text-tertiary);margin-top:-6px;margin-bottom:16px" id="providerHint">Get key from console.anthropic.com</p>
+
+    <label style="font-size:12px;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:6px">Custom Instructions</label>
+    <textarea class="modal-input" id="customPromptInput" rows="3" style="resize:vertical;min-height:60px;max-height:160px;font-family:'Outfit',sans-serif" placeholder="e.g. Always reply in Hindi, Explain like I'm 10 years old, Use analogies from cricket..."></textarea>
+    <p style="font-size:11px;color:var(--text-tertiary);margin-top:-6px;line-height:1.4">This instruction will be added to every AI response. Use it to set language, tone, difficulty level, or style.</p>
+
+    <div class="modal-footer">
+      <button class="btn" onclick="closeSettings()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSettings()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Hidden file input -->
+<input type="file" class="hidden-input" id="fileInput" accept=".pdf,.epub,.txt" onchange="handleFileUpload(event)">
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   BOOKREAD AI — Application Logic
+   ═══════════════════════════════════════════════════════ */
+
+// ─── State ───
+const S = {
+  provider: localStorage.getItem('br_provider') || 'anthropic',
+  apiKey: '',
+  customPrompt: localStorage.getItem('br_custom_prompt') || '',
+  books: JSON.parse(localStorage.getItem('br_books') || '[]'),
+  currentBook: null,
+  pages: [],
+  textPages: [],
+  currentPage: 0,
+  chapters: [],
+  pdfDoc: null,
+  viewMode: 'original',
+  zoom: 1.0,
+  fontSize: 18,
+  aiMode: 'explain',
+  selectedText: '',
+  highlights: JSON.parse(localStorage.getItem('br_highlights') || '[]'),
+  flashcards: [],
+  fcIndex: 0,
+  fcSide: 'front',
+  aiPanelOpen: true,
+  chaptersOpen: false,
+  theme: localStorage.getItem('br_theme') || 'dark',
+};
+
+// Load API key for current provider
+S.apiKey = localStorage.getItem(`br_key_${S.provider}`) || '';
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+// ═══════════════════════════════════════════
+// IndexedDB — Persistent Book File Storage
+// ═══════════════════════════════════════════
+const DB_NAME = 'BookReadAI';
+const DB_VERSION = 1;
+const STORE_NAME = 'books';
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: 'name' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function saveFileToIDB(name, type, arrayBuffer) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).put({ name, type, data: arrayBuffer, savedAt: Date.now() });
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function getFileFromIDB(name) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readonly');
+    const req = tx.objectStore(STORE_NAME).get(name);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function deleteFileFromIDB(name) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).delete(name);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// ─── Init ───
+document.documentElement.setAttribute('data-theme', S.theme);
+renderLibrary();
+if (S.apiKey) updateSettingsUI();
+updateSettingsUI();
+
+// On mobile, start with AI panel closed
+if (window.innerWidth <= 700) {
+  S.aiPanelOpen = false;
+  document.getElementById('aiPanel').classList.add('hidden');
+  document.getElementById('aiPanelBtn').classList.remove('active');
+}
+
+// ─── Tab Navigation ───
+function switchTab(tab) {
+  document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn[data-tab]').forEach(b => b.classList.remove('active'));
+  document.getElementById(`tab-${tab}`)?.classList.add('active');
+  document.querySelector(`.nav-btn[data-tab="${tab}"]`)?.classList.add('active');
+
+  // On mobile: hide sidebar when in reader/study/notes, show for library
+  const app = document.getElementById('app');
+  if (window.innerWidth <= 700) {
+    if (tab === 'library') {
+      app.classList.remove('hide-sidebar-mobile');
+    } else {
+      app.classList.add('hide-sidebar-mobile');
+    }
+  }
+
+  if (tab === 'notes') renderNotes();
+}
+
+function goBackToLibrary() {
+  switchTab('library');
+}
+
+// ─── Theme ───
+function toggleTheme() {
+  S.theme = S.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', S.theme);
+  localStorage.setItem('br_theme', S.theme);
+}
+
+// ─── Toast ───
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('visible');
+  setTimeout(() => t.classList.remove('visible'), 2500);
+}
+
+// ════════════════════════════════════════════
+// FILE HANDLING
+// ════════════════════════════════════════════
+function handleFileUpload(e) {
+  const file = e.target.files?.[0];
+  if (file) loadFile(file);
+  e.target.value = '';
+}
+
+function loadFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  const name = file.name.replace(/\.[^.]+$/, '');
+
+  if (ext === 'pdf') loadPDF(file, name);
+  else if (ext === 'epub') loadEPUB(file, name);
+  else if (ext === 'txt') loadTXT(file, name);
+  else toast('Unsupported format. Use PDF, EPUB, or TXT.');
+}
+
+async function loadPDF(file, name) {
+  toast('Loading PDF...');
+  const ab = await file.arrayBuffer();
+
+  // Save raw file to IndexedDB for later re-opening
+  try { await saveFileToIDB(name, 'pdf', ab.slice(0)); } catch(e) { console.warn('IDB save failed', e); }
+
+  await parsePDF(ab, name);
+}
+
+async function parsePDF(ab, name) {
+  const pdf = await pdfjsLib.getDocument({ data: ab.slice(0) }).promise;
+  S.pdfDoc = pdf;
+  S.pages = [];
+  S.textPages = [];
+  S.chapters = [];
+  S.currentBook = { name, type: 'pdf', pageCount: pdf.numPages };
+
+  try {
+    const outline = await pdf.getOutline();
+    if (outline?.length) {
+      for (const item of outline) S.chapters.push({ title: item.title, page: 0 });
+    }
+  } catch(e) {}
+
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const tc = await page.getTextContent();
+    let text = '', lastY = null;
+    for (const item of tc.items) {
+      if (lastY !== null && Math.abs(item.transform[5] - lastY) > 5) text += '\n';
+      text += item.str;
+      lastY = item.transform[5];
+    }
+    S.textPages.push(text);
+    S.pages.push(text);
+  }
+
+  if (!S.chapters.length) {
+    const chunk = Math.ceil(S.pages.length / Math.min(S.pages.length, 20));
+    for (let i = 0; i < S.pages.length; i += chunk) {
+      S.chapters.push({ title: `Pages ${i+1}–${Math.min(i+chunk, S.pages.length)}`, page: i });
+    }
+  }
+
+  S.currentPage = S.books.find(b => b.name === name)?.lastPage || 0;
+  S.viewMode = 'original';
+  saveBookToLibrary(name, 'pdf', S.pages.length);
+  openReader();
+}
+
+async function loadEPUB(file, name) {
+  toast('Loading EPUB...');
+  const ab = await file.arrayBuffer();
+
+  // Save raw file to IndexedDB
+  try { await saveFileToIDB(name, 'epub', ab.slice(0)); } catch(e) { console.warn('IDB save failed', e); }
+
+  await parseEPUB(ab, name);
+}
+
+async function parseEPUB(ab, name) {
+  const zip = await JSZip.loadAsync(ab);
+
+  let rootFile = '';
+  const container = await zip.file('META-INF/container.xml')?.async('text');
+  if (container) { const m = container.match(/full-path="([^"]+)"/); if (m) rootFile = m[1]; }
+  if (!rootFile) { for (const p of Object.keys(zip.files)) { if (p.endsWith('.opf')) { rootFile = p; break; } } }
+
+  const rootDir = rootFile.includes('/') ? rootFile.substring(0, rootFile.lastIndexOf('/') + 1) : '';
+  const opf = await zip.file(rootFile)?.async('text');
+  if (!opf) { toast('Could not read EPUB.'); return; }
+
+  const parser = new DOMParser();
+  const opfDoc = parser.parseFromString(opf, 'application/xml');
+  const manifest = {};
+  opfDoc.querySelectorAll('item').forEach(i => manifest[i.getAttribute('id')] = i.getAttribute('href'));
+  const spine = [];
+  opfDoc.querySelectorAll('spine itemref').forEach(r => { const id = r.getAttribute('idref'); if (manifest[id]) spine.push(manifest[id]); });
+  let htmlFiles = spine.length ? spine : Object.keys(zip.files).filter(f => f.match(/\.(x?html?|htm)$/i));
+
+  S.pages = []; S.textPages = []; S.chapters = []; S.pdfDoc = null;
+  S.currentBook = { name, type: 'epub', pageCount: 0 };
+
+  for (const href of htmlFiles) {
+    const fp = rootDir + href;
+    const content = await zip.file(fp)?.async('text');
+    if (!content) continue;
+    const doc = parser.parseFromString(content, 'text/html');
+
+    // Handle images
+    for (const img of doc.querySelectorAll('img')) {
+      let src = img.getAttribute('src');
+      if (!src) continue;
+      const dir = fp.includes('/') ? fp.substring(0, fp.lastIndexOf('/') + 1) : rootDir;
+      let imgPath = src.startsWith('/') ? src.slice(1) : dir + src;
+      const parts = imgPath.split('/'), cleaned = [];
+      for (const p of parts) { if (p === '..') cleaned.pop(); else if (p !== '.') cleaned.push(p); }
+      imgPath = cleaned.join('/');
+      const imgFile = zip.file(imgPath);
+      if (imgFile) {
+        try {
+          const data = await imgFile.async('base64');
+          const ext = imgPath.split('.').pop().toLowerCase();
+          const mime = ext === 'png' ? 'image/png' : ext === 'svg' ? 'image/svg+xml' : 'image/jpeg';
+          img.setAttribute('src', `data:${mime};base64,${data}`);
+        } catch(e) {}
+      }
+    }
+
+    const heading = doc.querySelector('h1, h2, h3, title');
+    const title = heading?.textContent?.trim() || `Chapter ${S.pages.length + 1}`;
+    const body = doc.querySelector('body');
+    const html = body ? body.innerHTML : content;
+    S.pages.push(html);
+    S.textPages.push(body?.textContent || '');
+    S.chapters.push({ title: title.substring(0, 60), page: S.pages.length - 1 });
+  }
+
+  S.currentBook.pageCount = S.pages.length;
+  S.currentPage = S.books.find(b => b.name === name)?.lastPage || 0;
+  S.viewMode = 'text';
+  saveBookToLibrary(name, 'epub', S.pages.length);
+  openReader();
+}
+
+async function loadTXT(file, name) {
+  toast('Loading text file...');
+  const text = await file.text();
+  const encoder = new TextEncoder();
+  const ab = encoder.encode(text).buffer;
+
+  // Save to IndexedDB
+  try { await saveFileToIDB(name, 'txt', ab); } catch(e) { console.warn('IDB save failed', e); }
+
+  parseTXT(text, name);
+}
+
+function parseTXT(text, name) {
+  const chunks = [];
+  const lines = text.split('\n');
+  let current = '';
+  for (const line of lines) {
+    if (current.length + line.length > 3000 && current.length > 500) {
+      chunks.push(current);
+      current = '';
+    }
+    current += line + '\n';
+  }
+  if (current.trim()) chunks.push(current);
+
+  S.pdfDoc = null;
+  S.pages = chunks;
+  S.textPages = chunks;
+  S.chapters = chunks.map((_, i) => ({ title: `Section ${i + 1}`, page: i }));
+  S.currentBook = { name, type: 'txt', pageCount: chunks.length };
+  S.currentPage = S.books.find(b => b.name === name)?.lastPage || 0;
+  S.viewMode = 'text';
+  saveBookToLibrary(name, 'txt', chunks.length);
+  openReader();
+}
+
+// ─── Library ───
+function saveBookToLibrary(name, type, pages) {
+  const existing = S.books.findIndex(b => b.name === name);
+  const entry = { name, type, pages, lastPage: 0, addedAt: Date.now() };
+  if (existing >= 0) S.books[existing] = { ...S.books[existing], ...entry };
+  else S.books.push(entry);
+  localStorage.setItem('br_books', JSON.stringify(S.books));
+  renderLibrary();
+}
+
+function renderLibrary() {
+  const grid = document.getElementById('libraryGrid');
+  const empty = document.getElementById('libraryEmpty');
+
+  if (S.books.length === 0) {
+    empty.style.display = '';
+    grid.innerHTML = '';
+    return;
+  }
+
+  empty.style.display = 'none';
+  grid.innerHTML = S.books.map((b, i) => `
+    <div class="book-card">
+      <div class="book-cover" onclick="openBookFromLibrary(${i})">
+        <div class="book-cover-icon">📖</div>
+        <div class="book-cover-format">${b.type.toUpperCase()}</div>
+        <button class="book-delete-btn" onclick="event.stopPropagation(); deleteBook(${i})" title="Remove book">✕</button>
+      </div>
+      <div class="book-card-title" onclick="openBookFromLibrary(${i})">${escHtml(b.name)}</div>
+      <div class="book-card-meta">${b.pages} pages${b.lastPage ? ' · Page ' + (b.lastPage+1) : ''}</div>
+      <div class="book-card-progress"><div class="book-card-progress-fill" style="width:${Math.round((b.lastPage||0)/Math.max(b.pages,1)*100)}%"></div></div>
+    </div>
+  `).join('');
+}
+
+async function openBookFromLibrary(idx) {
+  const book = S.books[idx];
+  if (!book) return;
+
+  toast(`Opening "${book.name}"...`);
+
+  try {
+    const stored = await getFileFromIDB(book.name);
+    if (!stored || !stored.data) {
+      toast('File not cached. Please re-upload this book.');
+      document.getElementById('fileInput').click();
+      return;
+    }
+
+    if (stored.type === 'pdf') {
+      await parsePDF(stored.data, book.name);
+    } else if (stored.type === 'epub') {
+      await parseEPUB(stored.data, book.name);
+    } else if (stored.type === 'txt') {
+      const decoder = new TextDecoder();
+      const text = decoder.decode(stored.data);
+      parseTXT(text, book.name);
+    }
+  } catch(e) {
+    console.error('Failed to open book:', e);
+    toast('Error opening book. Please re-upload.');
+    document.getElementById('fileInput').click();
+  }
+}
+
+// ─── Open Reader ───
+function openReader() {
+  switchTab('reader');
+  document.getElementById('readerEmpty').style.display = 'none';
+  document.getElementById('readerFooter').style.display = '';
+  document.getElementById('readerTitle').textContent = S.currentBook?.name || 'Untitled';
+
+  // Show/hide view mode toggle
+  const toggle = document.getElementById('viewModeToggle');
+  if (S.currentBook?.type === 'pdf') {
+    toggle.style.display = '';
+  } else {
+    toggle.style.display = 'none';
+    S.viewMode = 'text';
+  }
+
+  updateViewControls();
+  renderChapters();
+  renderPage();
+  toast(`"${S.currentBook.name}" loaded — ${S.pages.length} pages`);
+}
+
+function updateViewControls() {
+  document.querySelectorAll('.view-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === S.viewMode));
+  document.getElementById('zoomLabel').textContent = Math.round(S.zoom * 100) + '%';
+}
+
+function setViewMode(mode) {
+  S.viewMode = mode;
+  updateViewControls();
+  renderPage();
+}
+
+function changeZoom(d) {
+  S.zoom = Math.max(0.5, Math.min(3, S.zoom + d));
+  applyZoom();
+}
+
+function resetZoom() {
+  S.zoom = 1.0;
+  applyZoom();
+}
+
+function applyZoom() {
+  document.getElementById('zoomLabel').textContent = Math.round(S.zoom * 100) + '%';
+
+  // Apply to text mode
+  const textEl = document.getElementById('readerTextContent');
+  if (textEl) {
+    const baseFontSize = S.fontSize;
+    textEl.style.fontSize = (baseFontSize * S.zoom) + 'px';
+    textEl.style.maxWidth = (680 * S.zoom) + 'px';
+  }
+
+  // Apply to original PDF mode
+  if (S.viewMode === 'original' && S.pdfDoc) {
+    renderOriginalPDF();
+  }
+}
+
+function changeFontSize(d) {
+  S.fontSize = Math.max(14, Math.min(28, S.fontSize + d));
+  const el = document.getElementById('readerTextContent');
+  if (el) el.style.fontSize = S.fontSize + 'px';
+}
+
+// ─── Page Rendering ───
+function renderPage() {
+  if (S.viewMode === 'original' && S.pdfDoc) {
+    document.getElementById('readerScroll').style.display = 'none';
+    document.getElementById('readerOriginal').style.display = '';
+    renderOriginalPDF();
+  } else {
+    document.getElementById('readerScroll').style.display = '';
+    document.getElementById('readerOriginal').style.display = 'none';
+    renderTextPage();
+  }
+  document.getElementById('pageInfo').textContent = `Page ${S.currentPage + 1} of ${S.pages.length}`;
+}
+
+function renderTextPage() {
+  const el = document.getElementById('readerTextContent');
+  const content = S.pages[S.currentPage] || '';
+  if (S.currentBook?.type === 'pdf' || S.currentBook?.type === 'txt') {
+    const paras = content.split(/\n\s*\n/).filter(p => p.trim());
+    el.innerHTML = paras.map(p => `<p>${escHtml(p.trim()).replace(/\n/g, '<br>')}</p>`).join('');
+  } else {
+    el.innerHTML = content;
+  }
+  el.style.fontSize = (S.fontSize * S.zoom) + 'px';
+  el.style.maxWidth = (680 * S.zoom) + 'px';
+  document.getElementById('readerScroll').scrollTop = 0;
+}
+
+async function renderOriginalPDF() {
+  const container = document.getElementById('readerOriginal');
+  container.innerHTML = '';
+  if (!S.pdfDoc) return;
+
+  const page = await S.pdfDoc.getPage(S.currentPage + 1);
+  const scale = 1.5 * S.zoom;
+  const vp = page.getViewport({ scale });
+
+  const wrap = document.createElement('div');
+  wrap.className = 'pdf-page-wrap';
+  wrap.style.width = vp.width + 'px';
+  wrap.style.height = vp.height + 'px';
+
+  // Render canvas
+  const canvas = document.createElement('canvas');
+  canvas.width = vp.width;
+  canvas.height = vp.height;
+  canvas.style.width = vp.width + 'px';
+  canvas.style.height = vp.height + 'px';
+  await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+  wrap.appendChild(canvas);
+
+  // Build text overlay for selection
+  const tc = await page.getTextContent();
+  const tl = document.createElement('div');
+  tl.className = 'pdf-text-overlay';
+  tl.style.width = vp.width + 'px';
+  tl.style.height = vp.height + 'px';
+
+  // Group text items into lines for better selection
+  const lines = [];
+  let currentLine = [];
+  let lastY = null;
+
+  for (const item of tc.items) {
+    if (!item.str.trim() && !item.str.includes(' ')) continue;
+    const tx = item.transform;
+    const y = tx[5];
+    if (lastY !== null && Math.abs(y - lastY) > 3) {
+      if (currentLine.length) lines.push(currentLine);
+      currentLine = [];
+    }
+    currentLine.push(item);
+    lastY = y;
+  }
+  if (currentLine.length) lines.push(currentLine);
+
+  // Render each line as a span for easy click-drag highlighting
+  for (const line of lines) {
+    for (const item of line) {
+      const tx = item.transform;
+      const span = document.createElement('span');
+      span.textContent = item.str;
+
+      // Calculate font size from transform matrix
+      const fs = Math.sqrt(tx[2] * tx[2] + tx[3] * tx[3]) || Math.sqrt(tx[0] * tx[0] + tx[1] * tx[1]);
+      const scaledFs = fs * scale;
+
+      span.style.fontSize = scaledFs + 'px';
+      span.style.fontFamily = 'sans-serif';
+      span.style.left = (tx[4] * scale) + 'px';
+      span.style.top = (vp.height - tx[5] * scale - scaledFs) + 'px';
+      span.style.height = (scaledFs * 1.4) + 'px';
+      span.style.lineHeight = (scaledFs * 1.4) + 'px';
+
+      if (item.width) {
+        const w = item.width * scale;
+        span.style.width = w + 'px';
+        span.style.display = 'inline-block';
+        // Scale letter spacing to fill the width
+        const charCount = item.str.length;
+        if (charCount > 1) {
+          span.style.letterSpacing = '0px';
+        }
+      }
+
+      tl.appendChild(span);
+    }
+    // Add a zero-width space between lines to allow cross-line selection
+    const br = document.createElement('span');
+    br.textContent = ' ';
+    br.style.fontSize = '1px';
+    br.style.opacity = '0';
+    br.style.position = 'absolute';
+    if (line.length) {
+      const lastItem = line[line.length - 1];
+      const tx = lastItem.transform;
+      const fs = Math.sqrt(tx[2]*tx[2]+tx[3]*tx[3]) || Math.sqrt(tx[0]*tx[0]+tx[1]*tx[1]);
+      br.style.left = ((tx[4] + (lastItem.width || 0)) * scale) + 'px';
+      br.style.top = (vp.height - tx[5] * scale - fs * scale) + 'px';
+    }
+    tl.appendChild(br);
+  }
+
+  wrap.appendChild(tl);
+  container.appendChild(wrap);
+  container.scrollTop = 0;
+}
+
+function nextPage() {
+  if (S.currentPage < S.pages.length - 1) { S.currentPage++; renderPage(); updateActiveChapter(); saveProgress(); }
+}
+function prevPage() {
+  if (S.currentPage > 0) { S.currentPage--; renderPage(); updateActiveChapter(); saveProgress(); }
+}
+function goToPage(p) {
+  S.currentPage = p;
+  renderPage();
+  updateActiveChapter();
+  saveProgress();
+}
+
+function saveProgress() {
+  if (!S.currentBook) return;
+  const book = S.books.find(b => b.name === S.currentBook.name);
+  if (book) {
+    book.lastPage = S.currentPage;
+    localStorage.setItem('br_books', JSON.stringify(S.books));
+  }
+}
+
+async function deleteBook(idx) {
+  const book = S.books[idx];
+  if (!book) return;
+  if (!confirm(`Remove "${book.name}" from your library?`)) return;
+
+  try { await deleteFileFromIDB(book.name); } catch(e) {}
+  S.books.splice(idx, 1);
+  localStorage.setItem('br_books', JSON.stringify(S.books));
+  renderLibrary();
+  toast('Book removed');
+}
+
+// ─── Chapters ───
+function renderChapters() {
+  document.getElementById('chaptersList').innerHTML = S.chapters.map((ch, i) =>
+    `<div class="chapter-item ${i===0?'active':''}" data-idx="${i}" onclick="goToPage(${ch.page})">${escHtml(ch.title)}</div>`
+  ).join('');
+}
+
+function updateActiveChapter() {
+  let closest = 0;
+  for (let i = 0; i < S.chapters.length; i++) {
+    if (S.chapters[i].page <= S.currentPage) closest = i;
+  }
+  document.querySelectorAll('.chapter-item').forEach((el, i) => el.classList.toggle('active', i === closest));
+}
+
+function toggleChapters() {
+  S.chaptersOpen = !S.chaptersOpen;
+  document.getElementById('chaptersPanel').classList.toggle('hidden', !S.chaptersOpen);
+}
+
+function toggleAiPanel() {
+  S.aiPanelOpen = !S.aiPanelOpen;
+  document.getElementById('aiPanel').classList.toggle('hidden', !S.aiPanelOpen);
+  document.getElementById('aiPanelBtn').classList.toggle('active', S.aiPanelOpen);
+  // Mobile backdrop
+  const backdrop = document.getElementById('aiPanelBackdrop');
+  if (backdrop && window.innerWidth <= 700) {
+    backdrop.classList.toggle('visible', S.aiPanelOpen);
+  }
+}
+
+// ════════════════════════════════════════════
+// FLOATING ACTION MENU
+// ════════════════════════════════════════════
+let selectionTimer = null;
+
+function handleTextSelection(e) {
+  clearTimeout(selectionTimer);
+  // Small delay to let the selection finalize on touch devices
+  selectionTimer = setTimeout(() => {
+    const fm = document.getElementById('floatMenu');
+    const sel = window.getSelection();
+    const text = sel.toString().trim();
+    const inReader = document.getElementById('readerTextContent')?.contains(sel.anchorNode);
+    const inOriginal = document.getElementById('readerOriginal')?.contains(sel.anchorNode);
+
+    if (text.length > 3 && (inReader || inOriginal)) {
+      S.selectedText = text;
+      const rect = sel.getRangeAt(0).getBoundingClientRect();
+      fm.style.display = 'block';
+
+      // Mobile-friendly positioning
+      const menuWidth = 320;
+      const isMobile = window.innerWidth <= 700;
+      
+      if (isMobile) {
+        // On mobile: center horizontally, position above or below selection
+        const menuLeft = Math.max(8, Math.min((window.innerWidth - menuWidth) / 2, window.innerWidth - menuWidth - 8));
+        const spaceAbove = rect.top;
+        const spaceBelow = window.innerHeight - rect.bottom;
+        
+        if (spaceAbove > 60) {
+          fm.style.top = Math.max(8, rect.top - 52) + 'px';
+        } else {
+          fm.style.top = Math.min(window.innerHeight - 60, rect.bottom + 8) + 'px';
+        }
+        fm.style.left = menuLeft + 'px';
+      } else {
+        fm.style.left = Math.max(8, Math.min(rect.left + rect.width/2 - 160, window.innerWidth - 340)) + 'px';
+        fm.style.top = Math.max(8, rect.top - 48) + 'px';
+      }
+    } else if (e && !fm.contains(e.target)) {
+      fm.style.display = 'none';
+    }
+  }, e?.type === 'touchend' ? 300 : 10);
+}
+
+// Mouse selection
+document.addEventListener('mouseup', handleTextSelection);
+
+// Touch selection — touchend + selectionchange for reliable mobile highlighting
+document.addEventListener('touchend', (e) => {
+  // Don't trigger if touching the float menu itself
+  const fm = document.getElementById('floatMenu');
+  if (fm.contains(e.target)) return;
+  handleTextSelection(e);
+});
+
+// Also listen for selectionchange — catches long-press selections on mobile
+document.addEventListener('selectionchange', () => {
+  clearTimeout(selectionTimer);
+  selectionTimer = setTimeout(() => {
+    const sel = window.getSelection();
+    const text = sel.toString().trim();
+    const inReader = document.getElementById('readerTextContent')?.contains(sel.anchorNode);
+    const inOriginal = document.getElementById('readerOriginal')?.contains(sel.anchorNode);
+    if (text.length > 3 && (inReader || inOriginal)) {
+      S.selectedText = text;
+      // Show menu via handleTextSelection
+      handleTextSelection(null);
+    }
+  }, 400);
+});
+
+function floatAction(mode) {
+  document.getElementById('floatMenu').style.display = 'none';
+  setAiMode(mode);
+
+  if (mode === 'ask') {
+    // Open AI panel, focus input with context
+    if (!S.aiPanelOpen) toggleAiPanel();
+    document.getElementById('aiInput').focus();
+    return;
+  }
+
+  const context = getSurroundingContext();
+  sendToAI(S.selectedText, mode, context);
+  saveHighlight(S.selectedText, mode);
+}
+
+function getSurroundingContext() {
+  // Get 3-5 paragraphs around current page
+  const start = Math.max(0, S.currentPage - 1);
+  const end = Math.min(S.textPages.length, S.currentPage + 2);
+  return S.textPages.slice(start, end).join('\n\n').substring(0, 4000);
+}
+
+// ════════════════════════════════════════════
+// AI ENGINE
+// ════════════════════════════════════════════
+const AI_PROMPTS = {
+  explain: 'Explain this passage clearly like a teacher teaching a beginner. Avoid jargon. Use simple language and break down complex ideas step by step. Use only the book context provided.',
+  simplify: 'Rewrite this passage in simple everyday English (8th grade reading level). Keep all the meaning but make it easy to understand.',
+  example: 'Give a real-world analogy or concrete example that illustrates the core idea of this passage. Make it relatable. You may use your general knowledge to find the best analogy.',
+  summary: 'Summarize the key points of this passage in concise bullet points. Focus on the most important takeaways.',
+  deep: 'Give a comprehensive, in-depth explanation of this passage using BOTH the book context AND your full training knowledge. Include: 1) What the passage means, 2) Background context and theory behind it, 3) Real-world applications or examples, 4) How it connects to related concepts, 5) Common misconceptions. Be thorough — the student wants to deeply understand this topic beyond just the book.',
+  ask: 'Answer the user\'s question about this text. Use both the provided book context AND your full training knowledge to give the most complete, accurate answer. If you use knowledge beyond the text, mention it.',
+};
+
+function setAiMode(mode) {
+  S.aiMode = mode;
+  document.querySelectorAll('.ai-mode-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === mode));
+}
+
+async function sendToAI(text, mode, context) {
+  if (!S.apiKey) { showSettings(); return; }
+  if (!S.aiPanelOpen) toggleAiPanel();
+
+  const container = document.getElementById('aiMessages');
+  const emptyState = document.getElementById('aiEmptyState');
+  if (emptyState) emptyState.remove();
+
+  const msgEl = document.createElement('div');
+  msgEl.className = 'ai-msg';
+  const loadingText = (mode === 'deep' || mode === 'ask' || mode === 'example') ? 'Researching (book + web knowledge)...' : 'Analyzing...';
+  msgEl.innerHTML = `
+    <div class="ai-msg-quote">"${escHtml(text.substring(0, 300))}${text.length > 300 ? '...' : ''}"</div>
+    <div class="ai-msg-label">${modeLabel(mode)}</div>
+    <div class="ai-loading"><div class="loading-dots"><span></span><span></span><span></span></div><span class="loading-label">${loadingText}</span></div>
+  `;
+  container.appendChild(msgEl);
+  container.scrollTop = container.scrollHeight;
+
+  try {
+    const customInstr = S.customPrompt ? `\n\nIMPORTANT USER INSTRUCTIONS: ${S.customPrompt}` : '';
+    const useWebKnowledge = (mode === 'deep' || mode === 'ask' || mode === 'example');
+    const knowledgeRule = useWebKnowledge
+      ? 'Use BOTH the provided book context AND your full training knowledge to give the most comprehensive answer. When using knowledge beyond the book, clearly indicate it.'
+      : 'Prioritize the provided text context. Focus on explaining what is in the book.';
+    const systemPrompt = `You are BookRead AI, an expert reading tutor embedded in a book reader. You help students deeply understand what they read. ${knowledgeRule} Be concise and clear. Use markdown formatting. The book is "${S.currentBook?.name || 'Unknown'}".${customInstr}`;
+    const userPrompt = `${AI_PROMPTS[mode]}\n\nContext from the book:\n"""${context?.substring(0, 3000) || ''}"""\n\nSelected passage:\n"""${text}"""`;
+
+    let response;
+    if (S.provider === 'openai') {
+      response = await callOpenAI(systemPrompt, userPrompt, useWebKnowledge);
+    } else {
+      response = await callAnthropic(systemPrompt, userPrompt, useWebKnowledge);
+    }
+
+    const loadingEl = msgEl.querySelector('.ai-loading');
+    if (loadingEl) loadingEl.remove();
+
+    const bodyEl = document.createElement('div');
+    bodyEl.className = 'ai-msg-body';
+    bodyEl.innerHTML = formatMd(response);
+    msgEl.appendChild(bodyEl);
+
+    // Cache response in highlight
+    updateHighlightResponse(text, response, mode);
+  } catch (err) {
+    const loadingEl = msgEl.querySelector('.ai-loading');
+    if (loadingEl) loadingEl.innerHTML = `<div style="color:var(--error)">⚠️ ${escHtml(err.message)}</div>`;
+  }
+  container.scrollTop = container.scrollHeight;
+}
+
+async function callAnthropic(system, user, useWeb = false) {
+  const body = {
+    model: 'claude-sonnet-4-20250514',
+    max_tokens: 2048,
+    system,
+    messages: [{ role: 'user', content: user }],
+  };
+
+  // Enable web search tool for deep explain / ask modes
+  if (useWeb) {
+    body.tools = [{ type: 'web_search_20250305', name: 'web_search' }];
+  }
+
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': S.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) { const e = await r.json(); throw new Error(e.error?.message || 'Anthropic API error'); }
+  const d = await r.json();
+  // Extract text from all content blocks (text + tool results)
+  return d.content
+    .filter(b => b.type === 'text')
+    .map(b => b.text || '')
+    .join('\n\n');
+}
+
+async function callOpenAI(system, user, useWeb = false) {
+  const body = {
+    model: 'gpt-5.2',
+    max_completion_tokens: 2048,
+    messages: [
+      { role: 'system', content: system },
+      { role: 'user', content: user }
+    ],
+  };
+
+  // For deep/ask modes, add instruction to use full knowledge
+  if (useWeb) {
+    body.messages[0].content += '\n\nIMPORTANT: Use your full training knowledge to give a comprehensive answer.';
+  }
+
+  const r = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${S.apiKey}` },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) { const e = await r.json(); throw new Error(e.error?.message || 'OpenAI API error'); }
+  const d = await r.json();
+  return d.choices?.[0]?.message?.content || '';
+}
+
+function sendQuestion() {
+  const input = document.getElementById('aiInput');
+  const q = input.value.trim();
+  if (!q) return;
+  input.value = '';
+  input.style.height = 'auto';
+
+  const container = document.getElementById('aiMessages');
+  const emptyState = document.getElementById('aiEmptyState');
+  if (emptyState) emptyState.remove();
+
+  // Show question
+  const msgEl = document.createElement('div');
+  msgEl.className = 'ai-msg';
+  msgEl.innerHTML = `<div class="ai-msg-question"><strong>Q:</strong> ${escHtml(q)}</div>
+    <div class="ai-loading"><div class="loading-dots"><span></span><span></span><span></span></div><span class="loading-label">Thinking...</span></div>`;
+  container.appendChild(msgEl);
+  container.scrollTop = container.scrollHeight;
+
+  const context = getSurroundingContext();
+  const customInstr = S.customPrompt ? `\n\nIMPORTANT USER INSTRUCTIONS: ${S.customPrompt}` : '';
+  const system = `You are BookRead AI, an expert reading tutor. Answer questions using BOTH the provided book context AND your full training knowledge. Book: "${S.currentBook?.name || 'Unknown'}". When using knowledge beyond the book, indicate it clearly.${customInstr}`;
+  const user = `${AI_PROMPTS.ask}\n\nBook context:\n"""${context}"""\n\n${S.selectedText ? `Highlighted text: """${S.selectedText}"""\n\n` : ''}User question: ${q}`;
+
+  (S.provider === 'openai' ? callOpenAI(system, user, true) : callAnthropic(system, user, true)).then(response => {
+    const l = msgEl.querySelector('.ai-loading');
+    if (l) l.remove();
+    const b = document.createElement('div');
+    b.className = 'ai-msg-body';
+    b.innerHTML = formatMd(response);
+    msgEl.appendChild(b);
+    container.scrollTop = container.scrollHeight;
+  }).catch(err => {
+    const l = msgEl.querySelector('.ai-loading');
+    if (l) l.innerHTML = `<div style="color:var(--error)">⚠️ ${escHtml(err.message)}</div>`;
+  });
+}
+
+function handleAiKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendQuestion(); }
+  e.target.style.height = 'auto';
+  e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px';
+}
+
+function clearAi() {
+  document.getElementById('aiMessages').innerHTML = `
+    <div class="ai-empty-state" id="aiEmptyState"><div>
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      <p>Highlight text in the reader<br>to get instant AI explanations</p>
+    </div></div>`;
+}
+
+// ════════════════════════════════════════════
+// HIGHLIGHTS & NOTES
+// ════════════════════════════════════════════
+function saveHighlight(text, mode) {
+  S.highlights.push({
+    text: text.substring(0, 500),
+    mode,
+    book: S.currentBook?.name || '',
+    page: S.currentPage,
+    response: '',
+    createdAt: Date.now(),
+  });
+  localStorage.setItem('br_highlights', JSON.stringify(S.highlights));
+}
+
+function updateHighlightResponse(text, response, mode) {
+  const h = S.highlights.find(h => h.text === text.substring(0, 500) && h.mode === mode);
+  if (h) {
+    h.response = response.substring(0, 2000);
+    localStorage.setItem('br_highlights', JSON.stringify(S.highlights));
+  }
+}
+
+function renderNotes() {
+  const list = document.getElementById('notesList');
+  if (S.highlights.length === 0) {
+    list.innerHTML = `<div class="ai-empty-state" style="padding:60px 0"><div>
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      <p>Your highlights and AI explanations<br>will appear here as you read</p>
+    </div></div>`;
+    return;
+  }
+
+  list.innerHTML = [...S.highlights].reverse().map(h => `
+    <div class="note-card">
+      <div class="note-card-highlight">"${escHtml(h.text.substring(0, 200))}${h.text.length > 200 ? '...' : ''}"</div>
+      ${h.response ? `<div class="note-card-explanation">${formatMd(h.response.substring(0, 500))}</div>` : ''}
+      <div class="note-card-meta">
+        <span>📖 ${escHtml(h.book)}</span>
+        <span>Page ${h.page + 1}</span>
+        <span>${modeLabel(h.mode)}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterNotes(query) {
+  const q = query.toLowerCase();
+  document.querySelectorAll('.note-card').forEach(card => {
+    card.style.display = card.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+
+// ════════════════════════════════════════════
+// STUDY MODE
+// ════════════════════════════════════════════
+async function generateStudy(type) {
+  if (!S.apiKey) { showSettings(); return; }
+  if (!S.currentBook) { toast('Load a book first'); return; }
+
+  const content = document.getElementById('studyContent');
+  const fcArea = document.getElementById('flashcardArea');
+
+  toast('Generating study material...');
+
+  const context = S.textPages.slice(Math.max(0, S.currentPage - 2), S.currentPage + 3).join('\n\n').substring(0, 5000);
+  let prompt = '';
+
+  if (type === 'flashcards') {
+    prompt = `Generate 8 flashcards from this text. Return as JSON array: [{"front":"question","back":"answer"}]. Only return the JSON, no markdown or explanation.\n\nText:\n"""${context}"""`;
+  } else if (type === 'quiz') {
+    prompt = `Generate 5 multiple choice quiz questions from this text. Return as JSON: [{"question":"...","options":["A","B","C","D"],"correct":0}]. Only return JSON.\n\nText:\n"""${context}"""`;
+  } else if (type === 'concepts') {
+    prompt = `Extract the 6 most important concepts from this text. For each, give a 1-sentence explanation. Return as JSON: [{"concept":"...","explanation":"..."}]. Only return JSON.\n\nText:\n"""${context}"""`;
+  } else if (type === 'notes') {
+    prompt = `Create concise revision notes from this text. Cover all major points in organized bullets. Use markdown formatting.\n\nText:\n"""${context}"""`;
+  }
+
+  try {
+    const customInstr = S.customPrompt ? ` IMPORTANT USER INSTRUCTIONS: ${S.customPrompt}` : '';
+    const system = 'You are a study assistant. Generate study materials strictly from the provided text.' + customInstr;
+    const raw = S.provider === 'openai' ? await callOpenAI(system, prompt) : await callAnthropic(system, prompt);
+
+    if (type === 'flashcards') {
+      const json = JSON.parse(raw.replace(/```json|```/g, '').trim());
+      S.flashcards = json;
+      S.fcIndex = 0;
+      S.fcSide = 'front';
+      fcArea.classList.add('visible');
+      content.innerHTML = '';
+      renderFlashcard();
+    } else if (type === 'quiz') {
+      const json = JSON.parse(raw.replace(/```json|```/g, '').trim());
+      fcArea.classList.remove('visible');
+      content.innerHTML = json.map((q, i) => `
+        <div class="note-card" style="margin-bottom:12px">
+          <div style="font-weight:600;margin-bottom:8px">${i+1}. ${escHtml(q.question)}</div>
+          ${q.options.map((o, oi) => `<div style="padding:6px 12px;margin:4px 0;border-radius:8px;cursor:pointer;background:var(--bg-input);border:1px solid var(--border);font-size:13px" onclick="this.style.background=this.dataset.correct==='true'?'rgba(92,184,122,0.2)':'rgba(224,96,96,0.2)';this.style.borderColor=this.dataset.correct==='true'?'var(--success)':'var(--error)'" data-correct="${oi === q.correct}">${'ABCD'[oi]}. ${escHtml(o)}</div>`).join('')}
+        </div>
+      `).join('');
+    } else if (type === 'concepts') {
+      const json = JSON.parse(raw.replace(/```json|```/g, '').trim());
+      fcArea.classList.remove('visible');
+      content.innerHTML = json.map(c => `
+        <div class="note-card" style="margin-bottom:10px">
+          <div style="font-weight:600;font-size:15px;margin-bottom:4px;color:var(--accent)">${escHtml(c.concept)}</div>
+          <div style="font-size:13px;color:var(--text-secondary)">${escHtml(c.explanation)}</div>
+        </div>
+      `).join('');
+    } else {
+      fcArea.classList.remove('visible');
+      content.innerHTML = `<div class="note-card"><div class="ai-msg-body">${formatMd(raw)}</div></div>`;
+    }
+  } catch(err) {
+    toast('Error generating: ' + err.message);
+  }
+}
+
+function renderFlashcard() {
+  const fc = S.flashcards[S.fcIndex];
+  if (!fc) return;
+  document.getElementById('flashcardText').textContent = S.fcSide === 'front' ? fc.front : fc.back;
+  document.getElementById('flashcardCounter').textContent = `${S.fcIndex + 1} / ${S.flashcards.length}`;
+  document.getElementById('flashcard').style.background = S.fcSide === 'back' ? 'var(--accent-soft)' : '';
+}
+
+function flipFlashcard() {
+  S.fcSide = S.fcSide === 'front' ? 'back' : 'front';
+  renderFlashcard();
+}
+
+function nextFlashcard() {
+  if (S.fcIndex < S.flashcards.length - 1) { S.fcIndex++; S.fcSide = 'front'; renderFlashcard(); }
+}
+function prevFlashcard() {
+  if (S.fcIndex > 0) { S.fcIndex--; S.fcSide = 'front'; renderFlashcard(); }
+}
+
+// ════════════════════════════════════════════
+// SETTINGS
+// ════════════════════════════════════════════
+function showSettings() {
+  document.getElementById('settingsModal').classList.add('visible');
+  document.getElementById('customPromptInput').value = S.customPrompt;
+  selectProvider(S.provider);
+}
+
+function closeSettings() {
+  document.getElementById('settingsModal').classList.remove('visible');
+}
+
+function selectProvider(p) {
+  S.provider = p;
+  document.getElementById('provAnthro').classList.toggle('active', p === 'anthropic');
+  document.getElementById('provOpenAI').classList.toggle('active', p === 'openai');
+  const input = document.getElementById('settingsKeyInput');
+  const hint = document.getElementById('providerHint');
+  input.value = localStorage.getItem(`br_key_${p}`) || '';
+  if (p === 'openai') {
+    input.placeholder = 'sk-...';
+    hint.textContent = 'Get key from platform.openai.com/api-keys';
+  } else {
+    input.placeholder = 'sk-ant-api03-...';
+    hint.textContent = 'Get key from console.anthropic.com';
+  }
+}
+
+function saveSettings() {
+  const key = document.getElementById('settingsKeyInput').value.trim();
+  if (!key) { toast('Please enter an API key'); return; }
+  S.apiKey = key;
+  S.customPrompt = document.getElementById('customPromptInput').value.trim();
+  localStorage.setItem(`br_key_${S.provider}`, key);
+  localStorage.setItem('br_provider', S.provider);
+  localStorage.setItem('br_custom_prompt', S.customPrompt);
+  closeSettings();
+  updateSettingsUI();
+  toast(`Settings saved${S.customPrompt ? ' (custom instructions active)' : ''}`);
+}
+
+function updateSettingsUI() {
+  const badge = document.getElementById('customBadge');
+  if (badge) badge.style.display = S.customPrompt ? '' : 'none';
+}
+
+// ════════════════════════════════════════════
+// UTILITIES
+// ════════════════════════════════════════════
+function escHtml(t) {
+  const d = document.createElement('div');
+  d.textContent = t || '';
+  return d.innerHTML;
+}
+
+function formatMd(text) {
+  return (text || '')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/`(.+?)`/g, '<code>$1</code>')
+    .replace(/^[-*] (.+)/gm, '<li>$1</li>')
+    .replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>')
+    .replace(/<\/ul>\s*<ul>/g, '')
+    .replace(/^### (.+)/gm, '<strong style="display:block;margin-top:8px">$1</strong>')
+    .replace(/^## (.+)/gm, '<strong style="display:block;font-size:15px;margin-top:10px">$1</strong>')
+    .split('\n\n').map(p => {
+      if (p.startsWith('<ul>') || p.startsWith('<strong')) return p;
+      return `<p>${p.replace(/\n/g, '<br>')}</p>`;
+    }).join('');
+}
+
+function modeLabel(mode) {
+  const labels = { explain: '💡 Explain', simplify: '✏️ Simplify', example: '🌍 Example', summary: '📋 Summary', deep: '🔍 Deep Explain', ask: '💬 Ask AI' };
+  return labels[mode] || mode;
+}
+
+// ─── Drag & Drop ───
+['dragenter','dragover'].forEach(e => document.addEventListener(e, ev => { ev.preventDefault(); document.body.classList.add('drag-active'); }));
+['dragleave','drop'].forEach(e => document.addEventListener(e, () => document.body.classList.remove('drag-active')));
+document.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer?.files?.[0]; if (f) loadFile(f); });
+
+// ─── Keyboard ───
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'ArrowRight') nextPage();
+  if (e.key === 'ArrowLeft') prevPage();
+  // Ctrl/Cmd + / - for zoom
+  if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) { e.preventDefault(); changeZoom(0.15); }
+  if ((e.ctrlKey || e.metaKey) && e.key === '-') { e.preventDefault(); changeZoom(-0.15); }
+  if ((e.ctrlKey || e.metaKey) && e.key === '0') { e.preventDefault(); resetZoom(); }
+});
+
+// ─── Ctrl + Scroll wheel zoom ───
+document.addEventListener('wheel', e => {
+  if (e.ctrlKey || e.metaKey) {
+    e.preventDefault();
+    changeZoom(e.deltaY < 0 ? 0.1 : -0.1);
+  }
+}, { passive: false });
+
+// ─── Pinch to zoom (mobile) ───
+let pinchStartDist = 0;
+let pinchStartZoom = 1;
+
+document.addEventListener('touchstart', e => {
+  if (e.touches.length === 2) {
+    pinchStartDist = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+    pinchStartZoom = S.zoom;
+  }
+}, { passive: true });
+
+document.addEventListener('touchmove', e => {
+  if (e.touches.length === 2) {
+    e.preventDefault();
+    const dist = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+    const scale = dist / pinchStartDist;
+    S.zoom = Math.max(0.5, Math.min(3, pinchStartZoom * scale));
+    applyZoom();
+  }
+}, { passive: false });
+
+// Close modals on overlay click
+document.getElementById('settingsModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeSettings(); });
+
+// Dismiss float menu on tap outside (mobile)
+document.addEventListener('touchstart', (e) => {
+  const fm = document.getElementById('floatMenu');
+  if (fm.style.display === 'block' && !fm.contains(e.target)) {
+    // Delay to allow selection events to fire first
+    setTimeout(() => {
+      const sel = window.getSelection();
+      if (!sel || sel.toString().trim().length <= 3) {
+        fm.style.display = 'none';
+      }
+    }, 100);
+  }
+}, { passive: true });
+
+// Handle resize — restore sidebar on desktop
+window.addEventListener('resize', () => {
+  const app = document.getElementById('app');
+  if (window.innerWidth > 700) {
+    app.classList.remove('hide-sidebar-mobile');
+  }
+});
+</script>
+</body>
+</html>
